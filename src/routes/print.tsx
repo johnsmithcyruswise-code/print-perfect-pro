@@ -1,11 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
 import { Camera, FileText, Images, ArrowLeft, ArrowRight, Check, CheckCircle2, FileUp, Loader2, Minus, Plus, Printer, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { sendGuestPrint } from "@/lib/bazz-print.functions";
+import { sendGuestPrint } from "@/lib/bazz-submit";
 import { MAX_PRINT_BYTES, printOptionsSchema } from "@/lib/bazz-print";
 import { BazzRecentFiles } from "@/components/bazz-recent-files";
 import { readRecent, saveRecent, type RecentPrint } from "@/lib/bazz-recent";
@@ -31,7 +30,7 @@ function PrintPage() {
   const photoInput = useRef<HTMLInputElement>(null); const cameraInput = useRef<HTMLInputElement>(null);
   useEffect(() => () => { if (portrait) URL.revokeObjectURL(portrait); if (preview) URL.revokeObjectURL(preview); }, [portrait, preview]);
   const [error, setError] = useState(""); const [number, setNumber] = useState("");
-  const input = useRef<HTMLInputElement>(null); const send = useServerFn(sendGuestPrint);
+  const input = useRef<HTMLInputElement>(null);
   useEffect(() => { readRecent().then((entries) => { if (entries.length) setRecent(entries); else { try { const old = JSON.parse(localStorage.getItem("bazz-recent") ?? "[]"); if (Array.isArray(old)) setRecent(old.filter((entry) => typeof entry.number === "string" && typeof entry.file === "string").slice(0, 5)); } catch { /* no old history */ } } }).catch(() => {}); }, []);
   useEffect(() => {
     try {
@@ -73,7 +72,7 @@ function PrintPage() {
       if (!upload) throw new Error("Choose a file first.");
       const base64 = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => { const result = typeof reader.result === "string" ? reader.result : ""; resolve(result.startsWith("data:") ? (result.split(",")[1] ?? "") : ""); }; reader.onerror = () => reject(new Error("Your file could not be read. Please choose it again.")); reader.onabort = () => reject(new Error("Reading your file was interrupted. Please choose it again.")); reader.readAsDataURL(upload); });
       if (!base64) throw new Error("Your file could not be read. Please choose it again.");
-      const result = await send({ data: { name, phone, paperSize: kind === "passport" ? "A4" : paperSize, colorMode: kind === "passport" ? "color" : colorMode, quantity: kind === "passport" ? 1 : quantity, printKind: kind, photoCount: kind === "passport" ? photoCount : undefined, message: message.trim() || undefined, fileName: upload.name, contentType: upload.type as "application/pdf" | "image/jpeg" | "image/png", base64 } });
+      const result = await sendGuestPrint({ name, phone, paperSize: kind === "passport" ? "A4" : paperSize, colorMode: kind === "passport" ? "color" : colorMode, quantity: kind === "passport" ? 1 : quantity, printKind: kind, photoCount: kind === "passport" ? photoCount : undefined, message: message.trim() || undefined, fileName: upload.name, contentType: upload.type as "application/pdf" | "image/jpeg" | "image/png", base64 });
       setNumber(result.orderNumber); setStep("done"); setMessage("");
       const entry: RecentPrint = { number: result.orderNumber, file: upload.name, at: Date.now(), blob: upload, ...(thumbnail ? { preview: thumbnail } : {}) };
       setRecent((entries) => [entry, ...entries].slice(0, 5));

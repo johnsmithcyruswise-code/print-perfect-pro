@@ -215,6 +215,7 @@ export type Database = {
           customer_phone: string
           file_name: string
           file_path: string
+          file_size: number | null
           id: string
           message: string | null
           order_number: string
@@ -223,6 +224,7 @@ export type Database = {
           print_kind: string
           quantity: number
           status: string
+          uploaded_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -233,6 +235,7 @@ export type Database = {
           customer_phone: string
           file_name: string
           file_path: string
+          file_size?: number | null
           id?: string
           message?: string | null
           order_number?: string
@@ -241,6 +244,7 @@ export type Database = {
           print_kind?: string
           quantity: number
           status?: string
+          uploaded_at?: string | null
         }
         Update: {
           color_mode?: string
@@ -250,6 +254,7 @@ export type Database = {
           customer_phone?: string
           file_name?: string
           file_path?: string
+          file_size?: number | null
           id?: string
           message?: string | null
           order_number?: string
@@ -258,6 +263,7 @@ export type Database = {
           print_kind?: string
           quantity?: number
           status?: string
+          uploaded_at?: string | null
         }
         Relationships: []
       }
@@ -719,6 +725,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      allow_guest_print_upload: {
+        Args: { _file_path: string }
+        Returns: boolean
+      }
+      complete_guest_print: { Args: { _order_id: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -727,6 +738,26 @@ export type Database = {
         Returns: boolean
       }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
+      prepare_guest_print: {
+        Args: {
+          _base64: string
+          _color_mode: string
+          _content_type: string
+          _file_name: string
+          _message: string
+          _name: string
+          _paper_size: string
+          _phone: string
+          _photo_count: number
+          _print_kind: string
+          _quantity: number
+        }
+        Returns: {
+          prepared_id: string
+          prepared_number: string
+          prepared_path: string
+        }[]
+      }
     }
     Enums: {
       app_role: "admin" | "manager" | "operator" | "csr" | "customer"

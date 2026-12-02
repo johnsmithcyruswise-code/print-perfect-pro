@@ -3,6 +3,12 @@
   "framework": null,
   "installCommand": "bun install",
   "buildCommand": "NITRO_PRESET=vercel bun run build",
+  "env": {
+    "SUPABASE_URL": "https://rjfzdiuehulnedmozrrr.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_9sUig-xEgDkhYLCvw7k1KA_jePYW6jp",
+    "VITE_SUPABASE_URL": "https://rjfzdiuehulnedmozrrr.supabase.co",
+    "VITE_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_9sUig-xEgDkhYLCvw7k1KA_jePYW6jp"
+  },
   "headers": [
     {
       "source": "/(.*)",

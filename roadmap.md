@@ -10,3 +10,4 @@
 - [ ] Complete Google ownership verification and inspect homepage crawl/index records — waiting for Vercel to deploy googleb2d0e2d4633a2bcc.html; Google currently reports no verified properties for the connected account.
 - [x] Check reported page errors and add subtle animated backgrounds only to landing and Main, preserving all workflows and PWA settings; browser checks found no runtime errors, all 11 print-validation tests passed, and build checks passed.
 - [x] Add phone photo/document previews and simple 35 × 45 mm passport photo preparation and submission; verified background removal, PDF submission, message persistence and local reopening.
+- [ ] Make Vercel guest printing work without a private backend key; verify a real upload and staff visibility before marking complete.
