@@ -27,7 +27,7 @@ export async function sendGuestPrint(input: GuestPrintInput): Promise<{ orderNum
     _color_mode: data.colorMode,
     _quantity: data.quantity,
     _print_kind: data.printKind,
-    _photo_count: data.photoCount ?? 0,
+    _photo_count: data.photoCount ?? 1,
     _message: data.message || "",
     _file_name: data.fileName,
     _content_type: data.contentType,
