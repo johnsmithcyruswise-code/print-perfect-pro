@@ -51,6 +51,7 @@ function PrintPage() {
   function changeKind(next: "document" | "passport") { setKind(next); setFile(null); setPortrait(""); setCrop(null); setPreview(""); setError(""); }
   async function choosePortrait(next: File | undefined) {
     if (!next || busy) return;
+    if (next.size === 0) { setError("This photo is empty. Please choose another photo."); return; }
     if (!["image/jpeg", "image/png"].includes(next.type) || next.size > MAX_PRINT_BYTES) { setError("Choose a JPG or PNG under 10 MB."); return; }
     setBusy(true); setError(""); setPortrait(""); setCrop(null); setFile(null); setProgress("Opening photo…");
     try { setPortrait(await preparePortrait(next, setProgress)); }
@@ -59,6 +60,7 @@ function PrintPage() {
   }
   function chooseFile(next: File | undefined) {
     if (!next) return;
+    if (next.size === 0) { setError("This file is empty. Please choose another file."); setFile(null); setPreview(""); return; }
     if (!/\.(pdf|jpe?g|png)$/i.test(next.name) || !["application/pdf", "image/jpeg", "image/png"].includes(next.type) || next.size > MAX_PRINT_BYTES) { setError("Choose a PDF, JPG or PNG under 10 MB."); setFile(null); return; }
     setFile(next); setPreview(next.type.startsWith("image/") ? URL.createObjectURL(next) : ""); setError("");
   }
@@ -69,7 +71,7 @@ function PrintPage() {
       let upload = file; let thumbnail = "";
       if (kind === "passport" && portrait && crop) { const result = await passportSheet(portrait, crop, photoCount); upload = result.file; thumbnail = result.preview; }
       if (!upload) throw new Error("Choose a file first.");
-      const base64 = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => { const result = typeof reader.result === "string" ? reader.result : ""; resolve(result.startsWith("data:") ? (result.split(",")[1] ?? "") : ""); }; reader.onerror = reject; reader.readAsDataURL(upload); });
+      const base64 = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => { const result = typeof reader.result === "string" ? reader.result : ""; resolve(result.startsWith("data:") ? (result.split(",")[1] ?? "") : ""); }; reader.onerror = () => reject(new Error("Your file could not be read. Please choose it again.")); reader.onabort = () => reject(new Error("Reading your file was interrupted. Please choose it again.")); reader.readAsDataURL(upload); });
       if (!base64) throw new Error("Your file could not be read. Please choose it again.");
       const result = await send({ data: { name, phone, paperSize: kind === "passport" ? "A4" : paperSize, colorMode: kind === "passport" ? "color" : colorMode, quantity: kind === "passport" ? 1 : quantity, printKind: kind, photoCount: kind === "passport" ? photoCount : undefined, message: message.trim() || undefined, fileName: upload.name, contentType: upload.type as "application/pdf" | "image/jpeg" | "image/png", base64 } });
       setNumber(result.orderNumber); setStep("done"); setMessage("");

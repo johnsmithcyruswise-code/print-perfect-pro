@@ -3,6 +3,11 @@ import { customerFolder, guestPrintSchema, PRINT_STATUSES, printOptionsSchema, v
 import { PASSPORT_PHOTO } from "./bazz-photo";
 const options = { name: "Print Check", phone: "0770000000", paperSize: "A4", colorMode: "bw", quantity: 1 };
 describe("Bazz print rules", () => {
+  it("rejects empty file data before submission", () => {
+    const result = guestPrintSchema.safeParse({ ...options, fileName: "empty.pdf", contentType: "application/pdf", base64: "" });
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.issues.some((issue) => issue.path[0] === "base64" && issue.code === "too_small")).toBe(true);
+  });
   it("accepts name and phone without an account", () => { expect(printOptionsSchema.parse(options)).toEqual(options); });
   it("uses the existing 35 by 45 mm passport size", () => { expect(PASSPORT_PHOTO.widthMm).toBe(35); expect(PASSPORT_PHOTO.heightMm).toBe(45); });
   it("requires a prepared color PDF sheet for passport photos", () => {
