@@ -22,6 +22,7 @@ export type Database = {
           description: string | null
           percent_off: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           code: string
@@ -40,15 +41,16 @@ export type Database = {
       }
       document_versions: {
         Row: {
-          content: Json
+          content: NonNullable<Json>
           document_id: string
           id: string
           saved_at: string
           version: number
           word_count: number
         }
+        ComputedFields: never
         Insert: {
-          content: Json
+          content: NonNullable<Json>
           document_id: string
           id?: string
           saved_at?: string
@@ -56,7 +58,7 @@ export type Database = {
           word_count?: number
         }
         Update: {
-          content?: Json
+          content?: NonNullable<Json>
           document_id?: string
           id?: string
           saved_at?: string
@@ -75,7 +77,7 @@ export type Database = {
       }
       documents: {
         Row: {
-          content: Json
+          content: NonNullable<Json>
           content_plain: string
           created_at: string
           id: string
@@ -89,8 +91,9 @@ export type Database = {
           version: number
           word_count: number
         }
+        ComputedFields: never
         Insert: {
-          content?: Json
+          content?: NonNullable<Json>
           content_plain?: string
           created_at?: string
           id?: string
@@ -105,7 +108,7 @@ export type Database = {
           word_count?: number
         }
         Update: {
-          content?: Json
+          content?: NonNullable<Json>
           content_plain?: string
           created_at?: string
           id?: string
@@ -141,6 +144,7 @@ export type Database = {
           url: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           folder_id?: string | null
           id?: string
@@ -187,6 +191,7 @@ export type Database = {
           name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -219,6 +224,7 @@ export type Database = {
           quantity: number
           status: string
         }
+        ComputedFields: never
         Insert: {
           color_mode: string
           content_type: string
@@ -266,6 +272,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -304,6 +311,7 @@ export type Database = {
           order_id: string
           status: Database["public"]["Enums"]["order_status"]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -339,6 +347,7 @@ export type Database = {
           size_bytes: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content_type?: string | null
           created_at?: string
@@ -405,6 +414,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           addons?: string[]
           address?: string | null
@@ -497,6 +507,7 @@ export type Database = {
           printer_name: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           ezeep_job_id?: string | null
           id?: string
@@ -549,6 +560,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           ezeep_device_id?: string | null
@@ -588,6 +600,7 @@ export type Database = {
           location_consent: boolean
           phone: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -625,6 +638,7 @@ export type Database = {
           last_accessed: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           file_name: string
@@ -650,7 +664,7 @@ export type Database = {
       templates: {
         Row: {
           category: string
-          content: Json
+          content: NonNullable<Json>
           created_at: string
           description: string | null
           id: string
@@ -658,9 +672,10 @@ export type Database = {
           name: string
           paper_size: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
-          content: Json
+          content: NonNullable<Json>
           created_at?: string
           description?: string | null
           id?: string
@@ -670,7 +685,7 @@ export type Database = {
         }
         Update: {
           category?: string
-          content?: Json
+          content?: NonNullable<Json>
           created_at?: string
           description?: string | null
           id?: string
@@ -686,6 +701,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
