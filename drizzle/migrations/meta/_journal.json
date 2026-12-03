@@ -57,6 +57,13 @@
       "when": 1796223131690,
       "tag": "0007_fix_pending_guest_upload_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796312121185,
+      "tag": "0008_allow_text_and_word_guest_prints",
+      "breakpoints": true
     }
   ]
 }

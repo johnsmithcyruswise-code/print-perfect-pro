@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customerFolder, guestPrintSchema, PRINT_STATUSES, printOptionsSchema, validPrintSignature } from "./bazz-print";
+import { customerFolder, guestPrintSchema, PRINT_STATUSES, printContentType, printOptionsSchema, validPrintSignature } from "./bazz-print";
 import { PASSPORT_PHOTO } from "./bazz-photo";
 const options = { name: "Print Check", phone: "0770000000", paperSize: "A4", colorMode: "bw", quantity: 1 };
 describe("Bazz print rules", () => {
@@ -20,7 +20,28 @@ describe("Bazz print rules", () => {
   it("allows only A4 and A3", () => { expect(printOptionsSchema.safeParse({ ...options, paperSize: "A3" }).success).toBe(true); expect(printOptionsSchema.safeParse({ ...options, paperSize: "A5" }).success).toBe(false); });
   it("allows color or black and white", () => { expect(printOptionsSchema.safeParse({ ...options, colorMode: "color" }).success).toBe(true); expect(printOptionsSchema.safeParse({ ...options, colorMode: "other" }).success).toBe(false); });
   it("requires a positive whole number of copies", () => { expect(printOptionsSchema.safeParse({ ...options, quantity: 0 }).success).toBe(false); expect(printOptionsSchema.safeParse({ ...options, quantity: 1.5 }).success).toBe(false); });
-  it("accepts PDF, JPG and PNG only", () => { for (const [fileName, contentType] of [["a.pdf", "application/pdf"], ["a.jpg", "image/jpeg"], ["a.png", "image/png"]]) expect(guestPrintSchema.safeParse({ ...options, fileName, contentType, base64: "AA==" }).success).toBe(true); expect(guestPrintSchema.safeParse({ ...options, fileName: "a.exe", contentType: "application/octet-stream", base64: "AA==" }).success).toBe(false); });
+  it("accepts PDF, JPG, PNG, TXT, DOC and DOCX but rejects executables", () => {
+    const files = [["a.pdf", "application/pdf"], ["a.jpg", "image/jpeg"], ["a.png", "image/png"], ["a.txt", "text/plain"], ["a.doc", "application/msword"], ["a.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]];
+    for (const [fileName, contentType] of files) expect(guestPrintSchema.safeParse({ ...options, fileName, contentType, base64: "AA==" }).success).toBe(true);
+    expect(guestPrintSchema.safeParse({ ...options, fileName: "a.exe", contentType: "application/octet-stream", base64: "AA==" }).success).toBe(false);
+  });
+  it("recognizes phone file types from their extensions", () => {
+    expect(printContentType("notes.TXT")).toBe("text/plain");
+    expect(printContentType("letter.doc")).toBe("application/msword");
+    expect(printContentType("letter.docx")).toBe("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+  });
+  it("rejects a file whose extension and content type do not match", () => {
+    expect(guestPrintSchema.safeParse({ ...options, fileName: "notes.txt", contentType: "application/pdf", base64: "AA==" }).success).toBe(false);
+  });
+  it("accepts UTF-8 text and rejects binary data labelled as TXT", () => {
+    expect(validPrintSignature(new TextEncoder().encode("Hello Bazz\n"), "text/plain")).toBe(true);
+    expect(validPrintSignature(Uint8Array.from([72, 0, 73]), "text/plain")).toBe(false);
+  });
+  it("checks Word document signatures", () => {
+    expect(validPrintSignature(Uint8Array.from([208, 207, 17, 224, 161, 177, 26, 225]), "application/msword")).toBe(true);
+    expect(validPrintSignature(Uint8Array.from([80, 75, 3, 4, 20, 0]), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")).toBe(true);
+    expect(validPrintSignature(new TextEncoder().encode("not Word"), "application/msword")).toBe(false);
+  });
   it("rejects a disguised non-PDF", () => { expect(validPrintSignature(new TextEncoder().encode("not a PDF"), "application/pdf")).toBe(false); expect(validPrintSignature(new TextEncoder().encode("%PDF-1.4"), "application/pdf")).toBe(true); });
   it("has the four requested staff statuses", () => { expect(PRINT_STATUSES).toEqual(["new", "printing", "ready", "collected"]); });
   it("uses customer names while separating identical names by phone", () => { expect(customerFolder("John Smith", "0770000000")).toBe("John Smith-0770000000"); expect(customerFolder("John Smith", "0770000001")).not.toBe(customerFolder("John Smith", "0770000000")); });
