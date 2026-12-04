@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { sendGuestPrint } from "@/lib/bazz-submit";
-import { MAX_PRINT_BYTES, printOptionsSchema } from "@/lib/bazz-print";
+import { MAX_PRINT_BYTES, PRINT_FILE_MESSAGE, printContentType, printOptionsSchema, validPrintSignature, type PrintContentType } from "@/lib/bazz-print";
 import { BazzRecentFiles } from "@/components/bazz-recent-files";
+import { BazzFileThumbnail } from "@/components/bazz-file-thumbnail";
 import { readRecent, saveRecent, type RecentPrint } from "@/lib/bazz-recent";
 import { preparePortrait, passportSheet, type PhotoCrop } from "@/lib/bazz-photo";
 const PassportCrop = lazy(() => import("@/components/bazz-passport-crop").then((module) => ({ default: module.BazzPassportCrop })));
@@ -57,11 +58,17 @@ function PrintPage() {
     catch { setError("Photo could not be prepared. Check your internet and choose the photo again."); }
     finally { setBusy(false); setProgress(""); }
   }
-  function chooseFile(next: File | undefined) {
+  async function chooseFile(next: File | undefined) {
     if (!next) return;
     if (next.size === 0) { setError("This file is empty. Please choose another file."); setFile(null); setPreview(""); return; }
-    if (!/\.(pdf|jpe?g|png)$/i.test(next.name) || !["application/pdf", "image/jpeg", "image/png"].includes(next.type) || next.size > MAX_PRINT_BYTES) { setError("Choose a PDF, JPG or PNG under 10 MB."); setFile(null); return; }
-    setFile(next); setPreview(next.type.startsWith("image/") ? URL.createObjectURL(next) : ""); setError("");
+    if (next.size > MAX_PRINT_BYTES) { setError(PRINT_FILE_MESSAGE); setFile(null); setPreview(""); return; }
+    const contentType = printContentType(next.name);
+    try {
+      const bytes = new Uint8Array(await next.arrayBuffer());
+      if (!validPrintSignature(bytes, contentType)) { setError(PRINT_FILE_MESSAGE); setFile(null); setPreview(""); return; }
+      const normalized = next.type === contentType ? next : new File([next], next.name, { type: contentType });
+      setFile(normalized); setPreview(contentType.startsWith("image/") ? URL.createObjectURL(normalized) : ""); setError("");
+    } catch { setError("Your file could not be read. Please choose it again."); setFile(null); setPreview(""); }
   }
   async function submit() {
     if (busy || (kind === "document" ? !file : !portrait || !crop)) return;
@@ -72,7 +79,7 @@ function PrintPage() {
       if (!upload) throw new Error("Choose a file first.");
       const base64 = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => { const result = typeof reader.result === "string" ? reader.result : ""; resolve(result.startsWith("data:") ? (result.split(",")[1] ?? "") : ""); }; reader.onerror = () => reject(new Error("Your file could not be read. Please choose it again.")); reader.onabort = () => reject(new Error("Reading your file was interrupted. Please choose it again.")); reader.readAsDataURL(upload); });
       if (!base64) throw new Error("Your file could not be read. Please choose it again.");
-      const result = await sendGuestPrint({ name, phone, paperSize: kind === "passport" ? "A4" : paperSize, colorMode: kind === "passport" ? "color" : colorMode, quantity: kind === "passport" ? 1 : quantity, printKind: kind, photoCount: kind === "passport" ? photoCount : undefined, message: message.trim() || undefined, fileName: upload.name, contentType: upload.type as "application/pdf" | "image/jpeg" | "image/png", base64 });
+      const result = await sendGuestPrint({ name, phone, paperSize: kind === "passport" ? "A4" : paperSize, colorMode: kind === "passport" ? "color" : colorMode, quantity: kind === "passport" ? 1 : quantity, printKind: kind, photoCount: kind === "passport" ? photoCount : undefined, message: message.trim() || undefined, fileName: upload.name, contentType: upload.type as PrintContentType, base64 });
       setNumber(result.orderNumber); setStep("done"); setMessage("");
       const entry: RecentPrint = { number: result.orderNumber, file: upload.name, at: Date.now(), blob: upload, ...(thumbnail ? { preview: thumbnail } : {}) };
       setRecent((entries) => [entry, ...entries].slice(0, 5));
@@ -87,13 +94,13 @@ function PrintPage() {
       {step === "details" && <><UserRound className="mb-4 size-9 text-primary" /><h1 className="mb-7 text-3xl font-bold">Your name & phone</h1><form onSubmit={saveDetails} className="space-y-6"><div><label htmlFor="customer-name" className="mb-2 block text-lg font-semibold">Name</label><Input id="customer-name" autoComplete="name" className="h-14 text-lg" value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} /></div><div><label htmlFor="customer-phone" className="mb-2 block text-lg font-semibold">Phone number</label><Input id="customer-phone" type="tel" autoComplete="tel" className="h-14 text-lg" value={phone} onChange={(e) => setPhone(e.target.value)} required maxLength={20} /></div><Button className="h-16 w-full text-xl" type="submit">Continue <ArrowRight /></Button></form></>}
       {step === "file" && <><div className="mb-6 flex items-center justify-between gap-3"><h1 className="text-3xl font-bold">{kind === "passport" ? "Passport photos" : "Print your file"}</h1><Button variant="link" onClick={() => setStep("details")}>Edit details</Button></div><p className="mb-5 text-muted-foreground">{name} · {phone}</p>
         <div className="mb-6 grid grid-cols-2 gap-3"><Button disabled={busy} variant={kind === "document" ? "default" : "outline"} aria-pressed={kind === "document"} className="h-20 flex-col whitespace-normal text-base" onClick={() => changeKind("document")}><FileText />Documents</Button><Button disabled={busy} variant={kind === "passport" ? "default" : "outline"} aria-pressed={kind === "passport"} className="h-20 flex-col whitespace-normal text-base" onClick={() => changeKind("passport")}><UserRound />Passport photos</Button></div>
-        <input ref={input} type="file" accept="application/pdf,image/jpeg,image/png" hidden onChange={(e) => { chooseFile(e.target.files?.[0]); e.target.value = ""; }} />
-        <input ref={photoInput} type="file" accept="image/jpeg,image/png" hidden onChange={(e) => { if (kind === "passport") void choosePortrait(e.target.files?.[0]); else chooseFile(e.target.files?.[0]); e.target.value = ""; }} />
+        <input ref={input} type="file" hidden onChange={(e) => { void chooseFile(e.target.files?.[0]); e.target.value = ""; }} />
+        <input ref={photoInput} type="file" accept="image/jpeg,image/png" hidden onChange={(e) => { if (kind === "passport") void choosePortrait(e.target.files?.[0]); else void chooseFile(e.target.files?.[0]); e.target.value = ""; }} />
         <input ref={cameraInput} type="file" accept="image/jpeg,image/png" capture="user" hidden onChange={(e) => { void choosePortrait(e.target.files?.[0]); e.target.value = ""; }} />
         <div className="mb-6 grid grid-cols-2 gap-3"><Button variant="outline" className="h-24 flex-col whitespace-normal text-base" disabled={busy} onClick={() => kind === "passport" ? photoInput.current?.click() : input.current?.click()}>{kind === "passport" ? <Images className="size-8" /> : <FileUp className="size-8" />}{kind === "passport" ? "Choose photo" : "Choose document"}</Button><Button variant="outline" className="h-24 flex-col whitespace-normal text-base" disabled={busy} onClick={() => kind === "passport" ? cameraInput.current?.click() : photoInput.current?.click()}>{kind === "passport" ? <Camera className="size-8" /> : <Images className="size-8" />}{kind === "passport" ? "Take photo" : "Phone pictures"}</Button></div>
         {progress && <p role="status" className="mb-6 flex items-center justify-center gap-3 text-primary"><Loader2 className="animate-spin" />{progress}</p>}
         {kind === "passport" && portrait && <Suspense fallback={<p>Opening photo…</p>}><PassportCrop key={portrait} source={portrait} onCrop={setCrop} /></Suspense>}
-        {kind === "document" && file && <div className="mb-6 overflow-hidden rounded-lg border bg-card">{preview && <img src={preview} alt="Selected photo" className="h-52 w-full object-contain" />}<p className="break-all p-4 font-bold">{file.name}</p></div>}
+        {kind === "document" && file && <div className="mb-6 overflow-hidden rounded-lg border bg-card"><div className="h-52 w-full overflow-hidden bg-muted"><BazzFileThumbnail fileName={file.name} source={preview} className="object-contain" /></div><p className="break-all p-4 font-bold">{file.name}</p><p className="-mt-2 px-4 pb-4 text-sm text-muted-foreground">Ready to send</p></div>}
         {kind === "passport" && <fieldset className="mb-7"><legend className="mb-3 text-lg font-bold">How many photos?</legend><div className="grid grid-cols-4 gap-2">{[2, 4, 8, 16].map((count) => <Button key={count} disabled={busy} className="h-16 text-xl" variant={photoCount === count ? "default" : "outline"} aria-pressed={photoCount === count} onClick={() => setPhotoCount(count)}>{count}</Button>)}</div></fieldset>}
         {kind === "document" && <>
         <fieldset className="mb-7"><legend className="mb-3 text-lg font-bold">Paper size</legend><div className="grid grid-cols-2 gap-3">{(["A4", "A3"] as const).map((size) => <Button disabled={busy} key={size} aria-pressed={paperSize === size} variant={paperSize === size ? "default" : "outline"} className="h-16 text-xl" onClick={() => setPaperSize(size)}>{paperSize === size && <Check />}{size}</Button>)}</div></fieldset>

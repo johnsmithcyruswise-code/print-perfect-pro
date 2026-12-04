@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
-import { guestPrintSchema, MAX_PRINT_BYTES, validPrintSignature } from "./bazz-print";
+import { guestPrintSchema, MAX_PRINT_BYTES, PRINT_FILE_MESSAGE, validPrintSignature } from "./bazz-print";
 
 export type GuestPrintInput = z.input<typeof guestPrintSchema>;
 
@@ -15,7 +15,7 @@ export async function sendGuestPrint(input: GuestPrintInput): Promise<{ orderNum
   const data = guestPrintSchema.parse(input);
   const bytes = Uint8Array.from(atob(data.base64), (character) => character.charCodeAt(0));
   if (bytes.length === 0 || bytes.length > MAX_PRINT_BYTES || !validPrintSignature(bytes, data.contentType)) {
-    throw new Error("Choose a PDF, JPG or PNG under 10 MB.");
+    throw new Error(PRINT_FILE_MESSAGE);
   }
 
   // Validation, rate limiting and order creation run in the backend. The browser

@@ -5,7 +5,7 @@ export function fileExtension(fileName: string): string {
   return fileName.split(".").pop()?.toUpperCase() || "FILE";
 }
 
-export function BazzFileThumbnail({ fileName, source, className }: { fileName: string; source?: string; className?: string }) {
+export function BazzFileThumbnail({ fileName, source, className }: { fileName: string; source?: string; className?: string | undefined }) {
   if (source) return <img src={source} alt={`${fileName} thumbnail`} className={cn("h-full w-full object-cover", className)} />;
   return <div aria-hidden="true" className={cn("relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-secondary p-2 text-secondary-foreground", className)}>
     <div className="absolute left-3 right-3 top-3 space-y-1 opacity-30"><div className="h-1 rounded-full bg-current" /><div className="h-1 w-3/4 rounded-full bg-current" /></div>

@@ -64,6 +64,13 @@
       "when": 1796312121185,
       "tag": "0008_allow_text_and_word_guest_prints",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796389088822,
+      "tag": "0009_allow_all_text_editor_guest_prints",
+      "breakpoints": true
     }
   ]
 }
