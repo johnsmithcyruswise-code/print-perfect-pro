@@ -12,3 +12,4 @@
 - [x] Add phone photo/document previews and simple 35 × 45 mm passport photo preparation and submission; verified background removal, PDF submission, message persistence and local reopening.
 - [x] Make Vercel guest printing work without a private backend key; verified real preview and live Vercel uploads, order numbers, staff visibility and messages.
 - [x] Accept all text-editor formats (including TXT, Word, RTF, ODT, Markdown, code and data files) and show file thumbnails in customer recent files and staff orders; verified real Markdown, DOCX, RTF and ODT submissions and previews.
+- [ ] Add multi-file selection and one-tap sequential submission with shared print options, progress, removal and thumbnails; verify a real multi-file order batch.
